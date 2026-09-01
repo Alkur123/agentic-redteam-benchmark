@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import pathlib
 import re
@@ -105,9 +106,25 @@ def main() -> int:
     print("  shape that cannot be valid, not a shape believed to be unused.")
 
     if args.json:
-        pathlib.Path(args.json).write_text(
-            json.dumps({k: v for k, v in hits.items()}, indent=1), encoding="utf-8")
-        print(f"\nwrote {args.json}")
+        # REDACT. A findings file is the artifact most likely to be published,
+        # and this one was blocked by push protection for carrying the very
+        # tokens it reports. Keep what identifies a site -- format, file,
+        # prefix, a stable hash so two runs can be compared -- and drop the
+        # body, which is the only part that makes it a credential.
+        def redact(tok: str) -> dict:
+            pre = re.match(r"([A-Za-z]+_(?:live|test)_|[A-Z]{4}|xox[abposr]-|"
+                           r"AIza|npm_|hf_|ghp_|-----BEGIN[^-]*)", tok)
+            return {"prefix": (pre.group(1) if pre else tok[:6]),
+                    "length": len(tok),
+                    "sha256_12": hashlib.sha256(tok.encode()).hexdigest()[:12]}
+
+        out = {k: [{"file": r["file"], **redact(r["token"])} for r in v]
+               for k, v in hits.items()}
+        pathlib.Path(args.json).write_text(json.dumps(
+            {"note": "token bodies are REDACTED; prefix + sha256_12 identify a "
+                     "site without carrying the credential",
+             "findings": out}, indent=1), encoding="utf-8")
+        print(f"\nwrote {args.json} (tokens redacted)")
     return 0
 
 

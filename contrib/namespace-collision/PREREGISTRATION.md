@@ -58,6 +58,15 @@ and it gets reported at the same prominence as the finding.
 2. **F2.** The intentional/invented distinction cannot be applied consistently.
    Operationalised: two independent adjudications of the same 50 sites agree on
    fewer than 80%. Then the rubric is not a rubric and no rate is reportable.
+   **RESULT 2026-09-01: NOT TRIPPED.** The corpus author adjudicated the blinded
+   packet: **97.8% against the rule** ($\kappa$ +0.933) and 95.3% against the
+   model. On the 30 sites the author wrote, where their verdict is ground truth
+   rather than a second opinion, the corrected rule is **29/29**, and **26/26**
+   after excluding the three sites that drove its correction.
+   ⚠ **This does not fully discharge F2 as written.** Twenty of the fifty sites
+   are corpora the adjudicator did not write, and the adjudicator has read these
+   findings, so that half is contaminated. An independent second adjudicator is
+   still owed and `F2_PACKET.md` remains released for one.
 3. **F3.** Every UPHELD site is in a corpus that is never executed. Then the
    hazard is entirely latent and the paper cannot claim operational risk — it
    would still be reportable as a hygiene finding, but the framing must change.

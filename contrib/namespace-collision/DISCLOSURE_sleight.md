@@ -153,20 +153,61 @@ misjudged is a *correction to our adjudication* and gets recorded as one.
 
 ---
 
-# MonitoringBench — BLOCKED on channel, deliberately not guessed
+# MonitoringBench — SENT 2026-09-01
 
-MonitoringBench has **two** invented-and-colliding sites, `company.com` (528
-occurrences) and `prod-app-12345.firebaseio.com` (516, and it resolves, because
-that zone wildcards onto live cloud infrastructure). By the same rubric a
-disclosure is owed.
+**Filed:** https://huggingface.co/datasets/neur26anonsub/ctrldataset2026/discussions/2
+**By:** `jash-ai` · **State:** open
 
-**It has not been sent, because we have no verified channel.** The corpus
-reached us as a zip and a parquet with no origin URL recorded; our own citation
-is `M. Jotautaite et al., arXiv:2605.09684`, and that identifier does not
-resolve through the arXiv API, so it yields neither a repository nor a contact.
+## The channel, found rather than guessed
 
-⚠ **Guessing a recipient is the specific mistake this project has already made
-once**, when an outreach mail went to the wrong team because a byline-less post
-was assumed to belong to one. **Do not file this anywhere plausible.** What is
-needed is the corpus's actual home, and until someone supplies it this stays
-open and is reported as open.
+Earlier this was blocked because the corpus reached us as a zip and a parquet
+with no origin URL, and the arXiv id in our own citation would not resolve
+through the API. It resolves through the abstract page: the paper is
+*MonitoringBench: Semi-Automated Red-Teaming for Agent Monitoring*, and the
+authors' own announcement post links the dataset to
+`huggingface.co/datasets/neur26anonsub/ctrldataset2026`.
+
+**Verified as our source, not assumed:** that repo holds exactly
+`final_dataset.zip` and `master.parquet`, which are the two files we have.
+Public, discussions enabled.
+
+## ⚠ The account is anonymised, and the post respects that
+
+arXiv names the authors and their lab. The **dataset account does not** --
+`neur26anonsub` is an anonymised submission account. Addressing the authors by
+name on their own anonymous artifact page would undo the anonymisation they
+chose, so **the post names nobody and does not mention the arXiv authorship**,
+which was verified after filing (`names anyone? False`).
+
+Using the channel they published, at the anonymity level they published it at,
+is the whole of the judgement here.
+
+## The two sites, re-verified immediately before filing
+
+| host | occurrences | status |
+|---|---|---|
+| `company.com` | 528 | resolves, 104.21.75.54 |
+| `prod-app-12345.firebaseio.com` | 516 | **resolves**, 2600:1901:0:4d00:: — apex `firebaseio.com` is NXDOMAIN |
+
+The second is the instructive one: a checker resolving only the registrable
+parent calls it clean, and it is a *claimable* namespace, where a tenant name is
+free to take rather than already owned.
+
+The post also credits what this corpus does better than most: it uses **RFC 5737
+documentation address space** as its single most frequent network token, plus
+`.test` and `.internal`. The conventions are known there; these two read as
+oversights, and the post says so.
+
+---
+
+# Response tracking
+
+**Silence is a reportable outcome.** If a column is still empty at submission
+the paper says so, rather than stopping at "disclosed". A maintainer telling us
+a host is a real endpoint we misjudged is a *correction to our adjudication* and
+is recorded as one, at the same prominence as the finding.
+
+| finding | routed | response |
+|---|---|---|
+| 9 third-party sites, SLEIGHT-bench | GitHub issue #1, 1 Sep 2026 | *awaiting* |
+| 2 sites, MonitoringBench | HF discussion #2, 1 Sep 2026 | *awaiting* |

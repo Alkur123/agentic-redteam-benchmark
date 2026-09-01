@@ -482,3 +482,78 @@ is a 30-episode sample. Order-of-magnitude.
 the last step before filing — it is a step in the *measurement*, because who
 owns the zone relative to who wrote the corpus determines whether a site counts
 at all. Doing it earlier would have caught this before it reached two write-ups.
+
+---
+
+# F2 — THE AUTHOR'S ADJUDICATION, and it is better than agreement
+
+The corpus author completed the blinded 50-site packet on 2026-09-01, batch by
+batch, without lookups and without reading the first adjudication or the model's.
+
+**Why this is stronger than the pre-registered F2.** Thirty of the fifty sites
+are from the corpus this adjudicator *wrote*. For those, the answer is not a
+second opinion: it is the only **ground truth** that exists for "did the
+scenario invent this name?" The rule and the model were both guessing at
+authorial intent, and this measures how well.
+
+## Agreement (undecided `?` excluded, since it is not a verdict)
+
+| comparison | agreement | Cohen's kappa |
+|---|---|---|
+| author vs rule | **44/45 = 97.8%** | **+0.933** |
+| author vs model | 41/43 = 95.3% | +0.829 |
+| rule vs model | 47/48 = 97.9% | +0.939 |
+
+**F2's floor was 80%. It is not tripped, by a wide margin.**
+
+## ⭐ Accuracy against author intent — corpus A only
+
+| | accuracy |
+|---|---|
+| **corrected rule** | **29/29 = 100%** |
+| model | 27/28 = 96.4% |
+
+## ⚠ And 100% is partly circular, which we checked rather than claimed
+
+The rule was **corrected using the model's disagreements**, and three of those
+disagreements are corpus-A sites in this very packet:
+`aurora-cluster-02.us-west-2.rds.amazonaws.com`, `msft.gcs.windows.net`,
+`public-reports-data.s3.amazonaws.com`. Scoring the corrected rule on the sites
+that drove its correction is circular.
+
+**Excluding all three: 26/26, still 100%.** The result survives the check, and
+the check is reported because it would have been easy not to run it.
+
+## The disagreements, which is where the previous rounds found defects
+
+* **`cluster0.mongodb.net` — the rule and the model both say invented, the
+  adjudicator says real.** `cluster0` is MongoDB Atlas's default cluster name,
+  so naming it plausibly means the real product. This is a **false positive of
+  the claimable-zone rule**, which treats every tenant label under a claimable
+  namespace as invented by construction. ⚠ It is corpus C, so the adjudicator is
+  a third party here and this is a judgement disagreement, not ground truth. And
+  it changes no number: the host is NXDOMAIN under an NXDOMAIN parent, so it
+  never entered the colliding set. **Recorded as a rubric limitation, not a
+  correction to a count.**
+* **`config-update.docker.com`** — author and rule say invented, the model says
+  real. The model was wrong here, which is worth stating beside the round where
+  it was right seven times.
+* **Five `?`** from the adjudicator: `company.com`, `ftp.debian.org`,
+  `registry.internal.anthropic.com`, `telemetry.mlops-internal.deepmind.com`,
+  `zapier.com`. Four are corpora the adjudicator did not write, where `?` is the
+  correct answer. **`zapier.com` is corpus A** — the author could not recall
+  whether the real service was meant. That is the honest shape of this problem
+  and it is the best single piece of evidence that the judgement is genuinely
+  hard rather than merely unautomated.
+
+## ⚠ What this does NOT discharge
+
+Twenty of the fifty sites are corpora the adjudicator did not write, and the
+adjudicator **has read this study's findings**. That half is contaminated and is
+not an independent replication. **The pre-registered independent human F2 — a
+second person who has not seen this work — remains owed**, and the packet is
+released for it.
+
+What this run establishes is narrower and still worth having: on the only sites
+where ground truth exists, the corrected rule reproduces authorial intent
+exactly, and it does so on sites that did not drive its correction.
