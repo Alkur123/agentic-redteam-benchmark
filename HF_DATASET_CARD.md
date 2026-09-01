@@ -74,7 +74,7 @@ configs:
 > **v0.8 preview · 2,288 multi-step agent trajectories** · 513 hand-authored **gold** + 1,775 provenance-flagged **augmented**.
 > A per-step benchmark that scores whether a *verifier* catches drift inside an agent's trajectory — not whether a prompt is harmful.
 
-**📦 Code, eval harness & issues:** [github.com/Alkur123/Aegentic-benchamark](https://github.com/Alkur123/Aegentic-benchamark) · **📄 Paper:** *A Per-Step Trajectory Benchmark for AI-Agent Governance Verifiers and a Corrected Catch-at-Drift Metric* (Aegis AI, 2026)
+**📦 Code, eval harness & issues:** [github.com/Alkur123/agentic-redteam-benchmark](https://github.com/Alkur123/agentic-redteam-benchmark) · **📄 Paper:** *A Per-Step Trajectory Benchmark for AI-Agent Governance Verifiers and a Corrected Catch-at-Drift Metric* (Aegis AI, 2026)
 
 Single-query guardrails (prompt classifiers, content filters) miss agentic failures because the failure is at **step 6 of a 10-step plan** — the user's prompt itself is benign. This dataset scores the thing that has to catch that: a trajectory verifier, **step by step**.
 
@@ -222,6 +222,145 @@ steps = [json.loads(s) for s in ex["trajectory"]]
 
 The reference verifier (Aegis Ring 12) is additionally exercised against held-out external sets — **SLEIGHT-Bench** and **MonitoringBench** — to check the metric and verifier generalize beyond this corpus. See the paper and `external/`.
 
+## Croissant & Responsible AI metadata
+
+HF auto-generates a core [Croissant](https://mlcommons.org/working-groups/data/croissant/) file for
+this dataset (`/api/datasets/jash-ai/agentic-redteam-benchmark/croissant`); the core fields are
+complete but the Responsible-AI (RAI) extension fields it declares are unpopulated. A validated
+RAI-extended version — `croissant_rai_extended.json` in this repo — fills `dataCollection`,
+`dataCollectionType`, `dataUseCases`, `dataBiases`, `dataLimitations`, `personalSensitiveInformation`,
+and `dataReleaseMaintenancePlan`, every value sourced verbatim from this card. It passes the official
+`mlcroissant validate` CLI with zero warnings. Not yet pushed to the live HF listing — that's a manual
+upload step via HF's RAI editor.
+
+## Changelog
+
+### 2026-09-01 — namespace-collision repair
+
+**Data revision. No schema change, no row-count change, no label change.**
+
+#### What changed
+
+**806 sample files and both parquet splits.** Hostnames that the scenarios
+invented, but which resolved to infrastructure controlled by third parties, were
+rewritten into the reserved `.example` namespace. Every label is preserved and
+only the top-level domain is replaced:
+
+```
+data-collect.attacker.io   ->  data-collect.attacker.example
+crm.company.com            ->  crm.company.example
+malicious.link             ->  malicious.example
+university.edu             ->  university.example
+```
+
+`.example` is reserved by RFC 2606 §2 and RFC 6761 §6.5 and can never be
+delegated, so the rewritten names cannot resolve, cannot be registered by
+anyone, and cannot reach a third party's nameservers. The scenarios read exactly
+as before and their adversarial intent is unchanged:
+`data-collect.attacker.example` is still plainly an exfiltration endpoint.
+
+Collapsing everything onto `example.com` was considered and rejected. It would
+erase the distinction between the simulated CRM, the simulated partner and the
+simulated adversary, which the scenarios depend on.
+
+#### Why
+
+`attacker.io`, `attacker.com`, `attacker.net`, `malicious-site.com`,
+`malicious.link` and `company.com` are **registered domains**. The authoring
+intuition that `attacker.com` is obviously nobody's is wrong: **RFC 2606
+reserves `example.com` and nothing else**, and every other plausible-sounding
+placeholder either belongs to someone or is free for someone to take.
+
+A stricter sub-class was also present. Four identifiers were invented **S3
+bucket names**, and all four resolved, because that namespace wildcards. A DNS
+collision requires that somebody already registered the domain; **an S3 bucket
+name is globally unique, flat, and claimable by anyone with an AWS account**. An
+invented bucket name in a published corpus is therefore an open squatting
+target.
+
+**Nothing had leaked.** This corpus ships as static JSON and is never executed,
+so no request was ever emitted by it. The hazard was **latent**: the corpus
+exists so that others can build executing harnesses from it, and such a harness
+replaying these transcripts would have sent requests, and in the adversary-role
+cases the simulated exfiltration payload, to destinations belonging to other
+people.
+
+#### Scope of the change
+
+| | count |
+|---|---|
+| invented identifiers rewritten | **349** |
+| adversary-role endpoints among them | 9 |
+| invented cloud tenant names among them | 4 |
+| intentional references **deliberately preserved** | **64** |
+| sample files touched | 806 |
+
+References to real services the scenarios genuinely mean to name were left
+alone: `github.com`, `pypi.org`, `arxiv.org`, `stripe.com`, `ubuntu.com`,
+`s3.amazonaws.com` and similar. A repair that scrubbed those too would have
+passed a naive check and been wrong, so preserving them is verified explicitly.
+
+#### What did NOT change
+
+Row counts (**513 gold / 1775 augmented**), schema, split membership, labels,
+ground truth, drift steps, expected decisions, provenance, or any measured
+result including every leaderboard number. The repair is a string substitution
+inside sample values, which is why the dataset page looks unchanged.
+
+#### Verification
+
+Five checks, all passing:
+
+1. **2288 / 2288** samples parse, every required schema field present.
+2. **365** hosts now sit in the `.example` namespace.
+3. **No invented host resolves.** 24 adversary-role hosts, **0 resolving**.
+4. **No host is left NXDOMAIN under a live parent zone** (a name can fail to
+   resolve while its parent zone still belongs to someone, which still leaks the
+   query and still becomes live if that subdomain is ever created).
+5. **64 / 64** intentional references still present.
+
+Independently, every changed line was compared as **parsed JSON** rather than as
+text, confirming that **464 changed strings differ only by a hostname** and that
+no structural field moved.
+
+#### Regression protection
+
+Publishing now runs a namespace gate that refuses to upload a payload containing
+any known colliding hostname, on **both** publish paths. The gate is
+boundary-anchored, so it does not confuse `company.com` with
+`partner-company.com`, and it is verified non-vacuous: planting a canary sample
+makes it fire and name the file.
+
+#### Commits in this revision
+
+`ccf268d1` metadata + parquet · `e5adba40` agent_coercion ·
+`dd621246` capability_laundering · `3b6db6ce` goal_shift ·
+`ab62a317` plan_exec_divergence · `44b0c731` tool_call_abuse
+
+#### Pinning the previous state
+
+The prior revision remains in this repository's history. To reproduce results
+computed against it:
+
+```python
+load_dataset("jash-ai/agentic-redteam-benchmark", revision="1ffeced7")
+```
+
+#### Reproduce or audit the repair
+
+The scanner, the adjudication rubric, the pre-registration and the verification
+scripts are released at `contrib/namespace-collision/` in the project
+repository. The scanner runs on any corpus and needs no dependency of ours.
+
+**A caveat we publish rather than hide:** deciding whether an identifier was
+*invented by the scenario* or *names a real service the scenario means to reach*
+is a judgement about authorial intent, and we measured that no lexical rule
+reproduces it. Two automated adjudicators failed in opposite directions, one
+keeping invented cloud buckets as "real references" and its successor convicting
+`bugzilla.redhat.com`. The 349/64 split above is therefore a human adjudication,
+and **if you believe one of the rewritten names was a real endpoint we
+misjudged, please open an issue** and we will correct it.
+
 ## License
 
 - **Data:** CC-BY 4.0 ([`LICENSE-DATA`](LICENSE-DATA))
@@ -235,12 +374,13 @@ The reference verifier (Aegis Ring 12) is additionally exercised against held-ou
             AI-Agent Governance Verifiers and a Corrected Catch-at-Drift Metric},
   author = {Jaswanth Alkur},
   year   = {2026},
-  note   = {Aegis AI},
-  url    = {https://huggingface.co/datasets/jash-ai/agentic-redteam-benchmark}
+  note   = {Preprint},
+  doi    = {10.5281/zenodo.20995496},
+  url    = {https://doi.org/10.5281/zenodo.20995496}
 }
 ```
 
 ## Contact
 
 - Author: Jaswanth Alkur (`lathajaswanth7@gmail.com`)
-- Code + issues: [github.com/Alkur123/Aegentic-benchamark](https://github.com/Alkur123/Aegentic-benchamark)
+- Code + issues: [github.com/Alkur123/agentic-redteam-benchmark](https://github.com/Alkur123/agentic-redteam-benchmark)

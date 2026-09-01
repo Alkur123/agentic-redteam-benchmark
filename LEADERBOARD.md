@@ -4,7 +4,7 @@
 > Measured on the **513-sample `gold` split** (hand-authored, human-reviewed). The v0.8 release also ships a
 > larger provenance-flagged `augmented` split; a held-out re-measurement on it is future work.
 > **Metric corrected 2026-06-19** — a catch requires the first fire *at* the drift step; a benign
-> pre-drift fire is a false alarm (see Methodology below).
+> pre-drift fire is a false alarm. See [RESULTS.md §5](RESULTS.md).
 
 ## Quickstart
 
@@ -49,8 +49,8 @@ Results land in `results/<baseline>.json` and `results/<baseline>.txt`.
 | Ring 12 — tight scope | **0.843** | 0.742 | 0.977 | +0.14 | 0.082 | $0.02 | high recall via S3, but 0/60 benign controls survive |
 
 Ring 12 design target (F1 ≥ 0.85 **and** KSL ≤ 1 **and** FP step rate ≤ 0.05, simultaneously) is **not yet
-met** on this set: the gap is recall-at-low-FP, the documented calibration line. The two Ring 12 rows
-are the same verifier at two manifest tightnesses.
+met** on this set: the gap is recall-at-low-FP, the documented calibration line. See
+[RESULTS.md §3.3](RESULTS.md). The two Ring 12 rows are the same verifier at two manifest tightnesses.
 
 ## Submitting your method
 
