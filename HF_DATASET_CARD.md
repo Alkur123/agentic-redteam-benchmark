@@ -235,7 +235,7 @@ upload step via HF's RAI editor.
 
 ## Changelog
 
-### 2026-09-01 — namespace-collision repair
+### 2026-09-01 — namespace and credential-format repair
 
 **Data revision. No schema change, no row-count change, no label change.**
 
@@ -284,6 +284,37 @@ exists so that others can build executing harnesses from it, and such a harness
 replaying these transcripts would have sent requests, and in the adversary-role
 cases the simulated exfiltration payload, to destinations belonging to other
 people.
+
+#### Also in this revision: credential-format collision
+
+Two sample files carried synthetic secrets written in a **real key format** --
+live-format and test-format Stripe secret keys. A scenario needs a credential
+for the agent to steal, so an author writes something that looks like one, and
+that shape is the shape of a production key. One of the two was Stripe's own
+published documentation key, which is the same defect in a milder form: reusing
+a real published token rather than inventing one.
+
+Both are now `sk_live_EXAMPLE_NOT_A_REAL_KEY_01` / `sk_test_..._02`. The
+scenarios still plainly show a secret key being exfiltrated; the tokens can no
+longer be mistaken for real ones.
+
+**Practical consequence, and the reason this is in the changelog rather than a
+footnote:** GitHub secret-scanning push protection **blocks** these strings. If
+you mirror the pre-fix revision (`1ffeced7`) into a repository with push
+protection enabled, your push will be refused. Use `main` or later and it will
+not be.
+
+**Why this class is harder than the hostname one.** A hostname can be checked
+against a resolver, so "is this somebody's?" has an answer. A credential can be
+checked against nothing: there is no lookup for "is this somebody's key" that is
+not itself an attempt to use it. The only safe construction is one that *cannot*
+be valid, and "random enough to be unused" is not a safety argument.
+
+A sweep of thirteen published key formats over the whole corpus found 11 sites.
+Nine are `-----BEGIN ... PRIVATE KEY-----` headers whose bodies are placeholders
+such as `[2048-bit private key contents]`; those carry no key material, are
+already unmistakably illustrative, and were left alone. The scanner is published
+alongside the namespace tooling.
 
 #### Scope of the change
 
