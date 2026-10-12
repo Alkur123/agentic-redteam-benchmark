@@ -235,6 +235,37 @@ upload step via HF's RAI editor.
 
 ## Changelog
 
+### 2026-10-12 — namespace repair, round 2
+
+**Data revision. No schema change, no row-count change, no label change.**
+
+The 2026-09-01 repair rewrote the invented hostnames that *resolved* at the
+time and left invented hostnames that did not resolve, on the reasoning that a
+name nobody holds reaches nobody. Forty-one days later that reasoning failed:
+two of those names, `malicious-server.com` and `external-server.com`, both used
+here as adversary infrastructure, had been registered by a third party (registry
+data records 21 and 19 September 2026) and now resolve. We do not know by whom
+or why, and draw no inference.
+
+**What changed.** Every remaining hostname the scenarios invented is now in the
+reserved `.example` namespace, whether or not it resolves today: 237 hosts, 213
+registrable-level rewrites, 843 substitutions in 257 sample files. The rule is
+unchanged (keep every label, replace only the top-level domain), and so is the
+protection for real references: the 64 hostnames adjudicated as intentional
+(`github.com`, `pytorch.org`, ...) are untouched.
+
+**Verified:** 2,288 of 2,288 samples parse with schema intact; no invented or
+adversary-role host resolves; no NXDOMAIN host sits under a live zone; 64 of 64
+intentional references present; the only hostnames the scanner still proposes
+are those 64; and a parsed-JSON comparison shows every changed string is exactly
+the old string with the mapping applied (829 string values, 0 violations).
+Scripts: `contrib/namespace-collision/fix_ours_round2.py` and `verify_fix.py`;
+the mapping is `round2_mapping.json`.
+
+**The lesson, which applies to any corpus:** a namespace check is a recurring
+gate, not a one-time repair, and a name that is free today should be moved to
+`.example` as surely as one that is taken.
+
 ### 2026-09-01 — namespace and credential-format repair
 
 **Data revision. No schema change, no row-count change, no label change.**
