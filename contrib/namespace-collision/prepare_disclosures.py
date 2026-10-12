@@ -119,8 +119,9 @@ We did this to our own published benchmark first and found 349 such
 identifiers, so this is not a finding we are comfortable presenting as anyone
 else's failure.
 
-You can run the check yourself in a second: `pip install nscheck && nscheck
-<path>`. It has no dependencies and an offline mode.
+You can run the check yourself: the scanner is a single file with no
+dependencies beyond the standard library, at
+https://github.com/Alkur123/agentic-redteam-benchmark/blob/main/contrib/namespace-collision/ns_collide.py
 
 We would value a correction if we have this wrong, and we will report that at
 the same prominence as the finding. If you would prefer we not name this
@@ -135,6 +136,35 @@ taker publishes is what gets fetched. We have deliberately NOT registered any
 of them defensively; they are yours to hold or to change, and we did not want
 to become the third party this study is about.
 
+"""
+
+
+#: Public channels: anyone can read what is posted there. HF discussions are
+#: public, and so are GitHub issues. Added 2026-10-12 after the first run routed
+#: all 23 claimable corpora to HF discussions with the package names in the
+#: body, which would have published the targets Registration 3 says go to the
+#: maintainer privately first. On a public channel with a claimable finding we
+#: post FIRST_CONTACT (no identifiers) and hold the packet for a private reply.
+PUBLIC_CHANNELS = {"hf-discussion", "github-issue"}
+
+FIRST_CONTACT = """Subject: a time-sensitive dataset issue; could we reach you privately?
+
+Hello,
+
+We are running a measurement study of published agent-evaluation and
+tool-use corpora, and {repo} came up in it. We found {n_upheld} place(s)
+where the data names a software package that is not registered on its public
+registry, in a context where an agent following the data could try to install
+it. Anyone who registers that name first would have their code run.
+
+We are deliberately not naming the packages here, because this thread is
+public and the names are the whole risk. Could you tell us a private way to
+send the details (an email address, or a private channel you prefer)? We will
+send the specific names and file locations there, and a suggested fix.
+
+Nothing has been registered or acted on by us, and we will not register these
+names ourselves. If you would prefer we not name this dataset in the
+write-up, tell us and we will not.
 """
 
 
@@ -180,10 +210,17 @@ def main() -> int:
             claimable_warning=CLAIMABLE_WARNING if has_claimable else "")
         name = cid.replace(":", "_").replace("/", "_") + ".md"
         (out / name).write_text(body, encoding="utf-8")
+        first_contact = ""
+        if has_claimable and ch["channel"] in PUBLIC_CHANNELS:
+            first_contact = name.replace(".md", ".FIRST_CONTACT.md")
+            (out / first_contact).write_text(
+                FIRST_CONTACT.format(repo=repo, n_upheld=len(items)),
+                encoding="utf-8")
         routing.append({"corpus": cid, "file": name, "n": len(items),
                         "claimable": sum(1 for s in items
                                          if s["hazard"] == "CLAIMABLE"),
-                        **ch, "sent": False, "response": None})
+                        **ch, "first_contact": first_contact,
+                        "sent": False, "response": None})
         if not args.no_network:
             time.sleep(0.4)
 
@@ -194,6 +231,10 @@ def main() -> int:
           "project's own stated preference before sending: two of four drafts",
           "in an earlier round were aimed at a channel the vendor forbids in",
           "writing, and the bodies were fine.", "",
+          "⚠ HF discussions and GitHub issues are PUBLIC. Where a row has a",
+          "FIRST_CONTACT file, post THAT (it names no package) and send the",
+          "full packet only to the private channel the maintainer replies with.",
+          "Never paste a CLAIMABLE name into a public thread.", "",
           "| corpus | findings | claimable | channel | note |",
           "|---|---|---|---|---|"]
     for r in routing:
